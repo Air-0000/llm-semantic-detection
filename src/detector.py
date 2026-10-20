@@ -158,30 +158,47 @@ class OpenVocabularySemanticDetector(nn.Module):
             s_map = sim_maps[q_idx].cpu().numpy()
             label = query_labels[q_idx]
 
-            # Spatial normalization
-            s_min, s_max = float(np.min(s_map)), float(np.max(s_map))
-            s_norm = (s_map - s_min) / (max(1e-5, s_max - s_min))
-            threshold = float(np.percentile(s_norm, 80))
-            peak_mask = (s_norm >= max(0.35, threshold)).astype(np.uint8)
+            # 1. Sigmoid confidence calibration
+            # S is cosine similarity [-1, 1], scale by temperature 4.0
+            conf_map = 1.0 / (1.0 + np.exp(-4.0 * s_map))
+            max_conf = float(np.max(conf_map))
+
+            # If the entire image has low affinity for this query (< 0.55), skip completely
+            if max_conf < 0.55:
+                continue
+
+            # Binary peak mask: must be within 15% of peak and above 0.52 absolute confidence
+            cutoff = max(0.52, max_conf * 0.85)
+            peak_mask = (conf_map >= cutoff).astype(np.uint8)
+
+            # Morphological cleanup
+            kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
+            peak_mask = cv2.morphologyEx(peak_mask, cv2.MORPH_OPEN, kernel)
+            peak_mask = cv2.morphologyEx(peak_mask, cv2.MORPH_CLOSE, kernel)
 
             contours, _ = cv2.findContours(peak_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-            for cnt in contours:
-                cx, cy, cw, ch = cv2.boundingRect(cnt)
-                if cw * ch < 2:
+            # Sort contours by area descending
+            contours = sorted(contours, key=cv2.contourArea, reverse=True)
+
+            # Retain at most the top-2 most salient instances per query to eliminate spurious clutter
+            for cnt in contours[:2]:
+                area = cv2.contourArea(cnt)
+                if area < 6.0:  # Must have substantive spatial extent in feature map
                     continue
 
+                cx, cy, cw, ch = cv2.boundingRect(cnt)
                 # Expand to real image coordinates with boundary padding
                 x1 = max(0, int((cx - 0.5) * scale_x))
                 y1 = max(0, int((cy - 0.5) * scale_y))
                 x2 = min(orig_w, int((cx + cw + 0.5) * scale_x))
                 y2 = min(orig_h, int((cy + ch + 0.5) * scale_y))
 
-                # Region score based on normalized peak affinity
-                score = float(np.mean(s_norm[cy:cy+ch, cx:cx+cw]))
+                # Region score based on mean confidence
+                score = float(np.mean(conf_map[cy:cy+ch, cx:cx+cw]))
 
                 # Segmentation mask for this instance
                 mask_full = np.zeros((orig_h, orig_w), dtype=np.float32)
-                mask_sub = cv2.resize(s_norm[cy:cy+ch, cx:cx+cw], (x2 - x1, y2 - y1))
+                mask_sub = cv2.resize(conf_map[cy:cy+ch, cx:cx+cw], (x2 - x1, y2 - y1))
                 mask_full[y1:y2, x1:x2] = mask_sub
 
                 all_boxes.append([x1, y1, x2, y2])

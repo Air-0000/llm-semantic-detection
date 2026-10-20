@@ -60,6 +60,30 @@ ONTOLOGY_PRIORS = {
         "salient_parts": "metallic framing, solar cell grid lines, support mounting brackets",
         "context": "building rooftops, solar farms, open sunny fields"
     },
+    "commercial building": {
+        "morphology": "large geometric polygonal structure with flat rooftop, straight parapet boundaries, and elevated geometric footprints",
+        "material": "concrete, bitumen roofing membrane, rooftop gravel, ventilation metal",
+        "salient_parts": "HVAC cooling units, rooftop access enclosures, drainage conduits, perimeter wall cast shadows",
+        "context": "aerial orthophoto, urban commercial zoning, adjacent asphalt roadways and parking lots"
+    },
+    "building": {
+        "morphology": "polygonal roof perimeter with flat or pitched surface and distinct boundary edges",
+        "material": "concrete slabs, metal roofing sheets, asphalt gravel, glass",
+        "salient_parts": "rooftop structures, parapet walls, cast shadows defining building height",
+        "context": "remote sensing imagery, urban blocks, suburban layouts"
+    },
+    "outdoor parking lot": {
+        "morphology": "broad flat rectangular paved expanse organized with orthogonal parking stall bays and drive lanes",
+        "material": "dark or weathered asphalt concrete pavement, thermoplastic paint markings",
+        "salient_parts": "white or yellow parking demarcation stripes, parked passenger vehicles, access aisles",
+        "context": "commercial facilities, roadside plazas, aerial bird-eye view"
+    },
+    "parking lot": {
+        "morphology": "broad flat open paved surface with marked parking stalls",
+        "material": "asphalt, concrete, painted lines",
+        "salient_parts": "stall markings, parked cars, driving lanes",
+        "context": "adjacent to commercial buildings, shopping centers, urban satellite view"
+    },
     "cell": {
         "morphology": "circular or biconcave discoid microscopic biological corpuscle",
         "material": "smooth lipid bilayer membrane, cytoplasmic interior",
