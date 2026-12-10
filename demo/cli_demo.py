@@ -58,9 +58,16 @@ def main():
     args = parser.parse_args()
 
     image_path = args.image
+    rs_default = Path(__file__).resolve().parent.parent.parent / "rs-repo" / "samples" / "whu_seg_A.png"
     if image_path is None or not Path(image_path).exists():
-        print("No input image specified. Generating synthetic multi-object scene...")
-        image_path = create_synthetic_test_image()
+        if rs_default.exists():
+            image_path = str(rs_default)
+            if args.queries == ["car", "traffic cone"]:
+                args.queries = ["commercial building", "parking lot"]
+            print(f"Using real remote sensing scene from RS Analyse: {image_path}")
+        else:
+            print("No input image specified. Generating synthetic multi-object scene...")
+            image_path = create_synthetic_test_image()
 
     print("=" * 65)
     print(" Lightweight LLM-Augmented Semantic Detection Pipeline")

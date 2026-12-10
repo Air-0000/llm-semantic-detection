@@ -20,8 +20,14 @@ def run_comprehensive_benchmark():
     print(" Starting LLM Semantic Detection Benchmark & Ablation Study")
     print("=" * 70)
 
-    image_path = create_synthetic_test_image("demo/benchmark_scene.jpg")
-    queries = ["car", "traffic cone", "person", "solar panel"]
+    rs_sample = Path(__file__).resolve().parent.parent.parent / "rs-repo" / "samples" / "whu_seg_A.png"
+    if rs_sample.exists():
+        image_path = str(rs_sample)
+        queries = ["commercial building", "parking lot", "residential roof", "road surface"]
+        print(f"Benchmarking on Real Remote Sensing Scene: {image_path}")
+    else:
+        image_path = create_synthetic_test_image("demo/benchmark_scene.jpg")
+        queries = ["car", "traffic cone", "person", "solar panel"]
 
     pipeline = LLMSemanticPipeline(device="cuda" if sys.platform.startswith("linux") else "cpu")
 

@@ -64,14 +64,17 @@ class OpenVocabularySemanticDetector(nn.Module):
                  embed_dim: int = 512,
                  device: str = "cuda" if torch.cuda.is_available() else "cpu"):
         super().__init__()
+        import zlib
         self.device = torch.device(device)
         self.embed_dim = embed_dim
+
+        # Set deterministic seed for reproducible linear projection
+        torch.manual_seed(42)
 
         # 1. Vision Feature Extractor
         self.vision_backbone = VisualDenseBackbone(embed_dim=embed_dim).to(self.device)
 
         # 2. Text Semantic Projection
-        # Simple bag-of-words / character-n-gram hash embedding for zero-shot text representation
         self.text_hash_dim = 1024
         self.text_proj = nn.Linear(self.text_hash_dim, embed_dim).to(self.device)
 
@@ -100,14 +103,14 @@ class OpenVocabularySemanticDetector(nn.Module):
         self.eval()
 
     def _encode_text_prompt(self, text_prompts: List[str]) -> torch.Tensor:
-        """Encode text prompt string into dense semantic vector."""
+        """Encode text prompt string into dense semantic vector using deterministic hashing."""
+        import zlib
         feats = []
         for text in text_prompts:
-            # Deterministic word hashing into text_hash_dim
             vec = np.zeros(self.text_hash_dim, dtype=np.float32)
             words = text.lower().replace(",", " ").replace(".", " ").split()
             for w in words:
-                idx = hash(w) % self.text_hash_dim
+                idx = zlib.crc32(w.encode("utf-8")) % self.text_hash_dim
                 vec[idx] += 1.0
             norm = np.linalg.norm(vec) + 1e-7
             vec = vec / norm
@@ -163,12 +166,12 @@ class OpenVocabularySemanticDetector(nn.Module):
             conf_map = 1.0 / (1.0 + np.exp(-4.0 * s_map))
             max_conf = float(np.max(conf_map))
 
-            # If the entire image has low affinity for this query (< 0.55), skip completely
-            if max_conf < 0.55:
+            # If the entire image has low affinity for this query (< 0.50), skip completely
+            if max_conf < 0.50:
                 continue
 
-            # Binary peak mask: must be within 15% of peak and above 0.52 absolute confidence
-            cutoff = max(0.52, max_conf * 0.85)
+            # Binary peak mask: must be within 15% of peak and above 0.48 absolute confidence
+            cutoff = max(0.48, max_conf * 0.85)
             peak_mask = (conf_map >= cutoff).astype(np.uint8)
 
             # Morphological cleanup
